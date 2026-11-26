@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Animate Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#252525;color:#ddd;font-family:Arial,sans-serif;overflow:hidden}
+.top{height:42px;background:#303030;display:flex;align-items:center;gap:16px;padding:0 12px;border-bottom:1px solid #111}
+.logo{font-weight:bold;color:#ff9d45;font-size:17px}
+.menu{display:flex;gap:14px;font-size:12px}
+.menu span{cursor:pointer}
+.menu span:hover{color:#ffae58}
+.toolbar{position:absolute;top:42px;left:0;width:50px;bottom:0;background:#333;border-right:1px solid #111;display:flex;flex-direction:column;align-items:center;padding:5px;gap:3px}
+.tool{width:38px;height:35px;border:1px solid transparent;background:#333;color:#ddd;font-size:17px;border-radius:3px;cursor:pointer}
+.tool:hover{background:#484848}
+.tool.active{background:#505c72;border:1px solid #8ba6d3}
+.main{position:absolute;left:50px;right:0;top:42px;bottom:0;display:flex;flex-direction:column}
+.workspace{flex:1;display:flex;min-height:0}
+.stageArea{flex:1;background:#414141;display:flex;justify-content:center;align-items:center;overflow:auto;position:relative}
+.stageWrap{background:white;box-shadow:0 0 12px #111;position:relative}
+#stage{display:block;background:white;touch-action:none}
+.right{width:230px;background:#303030;border-left:1px solid #111;display:flex;flex-direction:column}
+.panel{border-bottom:1px solid #181818;padding:10px}
+.panelTitle{font-size:12px;font-weight:bold;margin-bottom:10px;color:#eee}
+label{font-size:11px;color:#bbb}
+input,select{background:#222;color:#ddd;border:1px solid #555;padding:5px;width:100%;margin:4px 0}
+.timeline{height:220px;background:#292929;border-top:2px solid #151515;overflow:auto;flex-shrink:0}
+.timelineHead{display:flex;height:35px;align-items:center;padding:0 8px;gap:8px;background:#333}
+.timelineHead button{background:#484848;color:white;border:1px solid #666;padding:5px 9px;cursor:pointer}
+.timelineGrid{display:flex;min-width:800px}
+.layerNames{width:140px;flex-shrink:0;background:#333}
+.layerRow{height:28px;border-bottom:1px solid #444;display:flex;align-items:center;padding:0 7px;font-size:12px}
+.frames{flex:1}
+.frameRow{height:28px;display:flex;border-bottom:1px solid #444}
+.cell{width:20px;min-width:20px;height:28px;border-right:1px solid #444;position:relative;cursor:pointer}
+.cell.current{background:#596a85}
+.cell.key::after{content:"";position:absolute;width:8px;height:8px;background:#ddd;border-radius:50%;left:5px;top:9px}
+.cell.selected{background:#6d819f}
+.status{height:24px;background:#333;display:flex;justify-content:space-between;padding:4px 8px;font-size:11px}
+@media(max-width:650px){
+.right{width:155px}
+.menu{gap:6px;font-size:10px}
+.tool{width:35px}
+.toolbar{width:44px}
+.main{left:44px}
+}
+</style>
+</head>
+<body>
+
+<div class="top">
+<div class="logo">Animate Studio</div>
+<div class="menu">
+<span>File</span><span>Edit</span><span>View</span>
+<span>Insert</span><span>Modify</span><span>Window</span><span>Help</span>
+</div>
+</div>
+
+<div class="toolbar">
+<button class="tool active" data-tool="brush" title="Brush">🖌</button>
+<button class="tool" data-tool="eraser" title="Eraser">◩</button>
+<button class="tool" data-tool="line" title="Line">／</button>
+<button class="tool" data-tool="rect" title="Rectangle">▭</button>
+<button class="tool" data-tool="ellipse" title="Ellipse">◯</button>
+<button class="tool" data-tool="select" title="Select">↖</button>
+<button class="tool" data-tool="hand" title="Hand">✋</button>
+<button class="tool" data-tool="text" title="Text">T</button>
+<button class="tool" data-tool="zoom" title="Zoom">⌕</button>
+</div>
+
+<div class="main">
+<div class="workspace">
+<div class="stageArea">
+<div class="stageWrap">
+<canvas id="stage" width="800" height="450"></canvas>
+</div>
+</div>
+
+<div class="right">
+<div class="panel">
+<div class="panelTitle">Document Properties</div>
+<label>Stage Width</label>
+<input id="sw" type="number" value="800">
+<label>Stage Height</label>
+<input id="sh" type="number" value="450">
+<button id="resize" style="width:100%;padding:7px">Apply Stage Size</button>
+</div>
+
+<div class="panel">
+<div class="panelTitle">Tool Properties</div>
+<label>Stroke Color</label>
+<input type="color" id="color" value="#111111">
+<label>Brush Size</label>
+<input type="number" id="size" value="4" min="1" max="100">
+<label>Fill Color (Shapes)</label>
+<input type="color" id="fill" value="#ffffff">
+</div>
+
+<div class="panel">
+<div class="panelTitle">Library</div>
+<div style="font-size:12px;color:#aaa">Assets will appear here.</div>
+</div>
+</div>
+</div>
+
+<div class="timeline">
+<div class="timelineHead">
+<strong style="font-size:12px">Timeline</strong>
+<button id="addLayer">+ Layer</button>
+<button id="addFrame">+ Frame</button>
+<button id="keyframe">+ Keyframe</button>
+<button id="play">▶</button>
+</div>
+<div class="timelineGrid">
+<div class="layerNames" id="layerNames"></div>
+<div class="frames" id="frames"></div>
+</div>
+</div>
+<div class="status"><span id="statusText">Tool: Brush</span><span>Scene 1 | Frame 1</span></div>
+</div>
+
+<script>
+const canvas=document.getElementById("stage");
+const ctx=canvas.getContext("2d");
+const color=document.getElementById("color");
+const fill=document.getElementById("fill");
+const size=document.getElementById("size");
+let tool="brush",drawing=false,startX=0,startY=0;
+let layers=["Layer 1"],frameCount=30,currentFrame=0;
+let snapshots={};
+
+ctx.fillStyle="white";
+ctx.fillRect(0,0,canvas.width,canvas.height);
+
+function setTool(t){
+ tool=t;
+ document.querySelectorAll(".tool").forEach(b=>b.classList.toggle("active",b.dataset.tool===t));
+ document.getElementById("statusText").textContent="Tool: "+t;
+}
+document.querySelectorAll(".tool").forEach(b=>{
+ b.addEventListener("click",()=>setTool(b.dataset.tool));
+});
+
+function point(e){
+ const r=canvas.getBoundingClientRect();
+ return {x:(e.clientX-r.left)*canvas.width/r.width,
+ y:(e.clientY-r.top)*canvas.height/r.height};
+}
+canvas.addEventListener("pointerdown",e=>{
+ if(tool==="hand"||tool==="zoom"||tool==="select"||tool==="text")return;
+ canvas.setPointerCapture(e.pointerId);
+ const p=point(e);startX=p.x;startY=p.y;drawing=true;
+ ctx.beginPath();ctx.moveTo(p.x,p.y);
+ ctx.lineWidth=Number(size.value);
+ ctx.lineCap="round";ctx.lineJoin="round";
+ ctx.strokeStyle=color.value;
+ if(tool==="eraser")ctx.strokeStyle="#ffffff";
+});
+canvas.addEventListener("pointermove",e=>{
+ if(!drawing)return;
+ const p=point(e);
+ if(tool==="brush"||tool==="eraser"){
+ ctx.lineWidth=tool==="eraser"?Number(size.value)*3:Number(size.value);
+ ctx.strokeStyle=tool==="eraser"?"white":color.value;
+ ctx.lineTo(p.x,p.y);ctx.stroke();
+ }
+});
+canvas.addEventListener("pointerup",e=>{
+ if(!drawing)return;
+ drawing=false;
+ const p=point(e);
+ ctx.lineWidth=Number(size.value);
+ ctx.strokeStyle=color.value;
+ if(tool==="line"){
+ ctx.beginPath();ctx.moveTo(startX,startY);ctx.lineTo(p.x,p.y);ctx.stroke();
+ }
+ if(tool==="rect"){
+ ctx.fillStyle=fill.value;ctx.strokeStyle=color.value;
+ ctx.fillRect(startX,startY,p.x-startX,p.y-startY);
+ ctx.strokeRect(startX,startY,p.x-startX,p.y-startY);
+ }
+ if(tool==="ellipse"){
+ ctx.beginPath();
+ ctx.ellipse((startX+p.x)/2,(startY+p.y)/2,
+ Math.abs(p.x-startX)/2,Math.abs(p.y-startY)/2,0,0,Math.PI*2);
+ ctx.fillStyle=fill.value;ctx.fill();ctx.stroke();
+ }
+});
+
+document.getElementById("resize").onclick=()=>{
+ let w=Number(document.getElementById("sw").value);
+ let h=Number(document.getElementById("sh").value);
+ if(w>0&&h>0&&w<=3000&&h<=3000){
+ const old=canvas.toDataURL();
+ canvas.width=w;canvas.height=h;
+ ctx.fillStyle="white";ctx.fillRect(0,0,w,h);
+ }
+};
+
+function renderTimeline(){
+ const ln=document.getElementById("layerNames");
+ const fr=document.getElementById("frames");
+ ln.innerHTML="";fr.innerHTML="";
+ layers.forEach((l,i)=>{
+ let row=document.createElement("div");row.className="layerRow";
+ row.textContent=l;ln.appendChild(row);
+ let frow=document.createElement("div");frow.className="frameRow";
+ for(let f=0;f<frameCount;f++){
+ let cell=document.createElement("div");cell.className="cell";
+ if(f===0)cell.classList.add("key");
+ if(f===currentFrame)cell.classList.add("selected");
+ cell.onclick=()=>{currentFrame=f;renderTimeline()};
+ frow.appendChild(cell);
+ }
+ fr.appendChild(frow);
+ });
+}
+document.getElementById("addLayer").onclick=()=>{
+ layers.push("Layer "+(layers.length+1));renderTimeline();
+};
+document.getElementById("addFrame").onclick=()=>{
+ frameCount++;renderTimeline();
+};
+document.getElementById("keyframe").onclick=()=>{
+ currentFrame=Math.min(currentFrame+1,frameCount-1);renderTimeline();
+};
+document.getElementById("play").onclick=()=>{
+ alert("Playback and animation will be developed in the next step.");
+};
+renderTimeline();
+</script>
+</body>
+</html>
